@@ -1,8 +1,21 @@
+using System.ComponentModel;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddDbContext<TodoDb>(opt => opt.UseInMemoryDatabase("TodoList"));
+builder.Services.AddDbContext<TodoDb>(opt => 
+    opt.UseInMemoryDatabase("TodoList")
+    .UseSeeding((context,_) =>
+        {
+            context.Add(new Todo{Name = "watch", IsComplete = true});
+            context.Add(new Todo{Name = "testing ", IsComplete = false});
+            context.Add(new Todo{Name = "walking ", IsComplete = false});
+            context.Add(new Todo{Name = "running ", IsComplete = false});
+            context.Add(new Todo{Name = "sprinting ", IsComplete = false});
+            context.SaveChanges();
+
+        }
+    ) );
 builder.Services.AddOpenApi();
 var app = builder.Build();
 
@@ -20,10 +33,16 @@ var todoItems = app.MapGroup("/todoitems");
 todoItems.MapGet("/", GetAllTodos);
 todoItems.MapGet("/complete", GetCompleteTodos);
 todoItems.MapGet("/{id}", GetTodo);
+todoItems.MapGet("/byname/{part}", GetTodoByName);
 todoItems.MapPost("/", CreateTodo);
 todoItems.MapPut("/{id}", UpdateTodo);
 todoItems.MapPatch("/{id}", PatchTodo);
 todoItems.MapDelete("/{id}", DeleteTodo);
+
+// Initialize in-memory DB before app runs
+using var scope = app.Services.CreateScope();
+var context = scope.ServiceProvider.GetRequiredService<TodoDb>();
+context.Database.EnsureCreated();
 
 app.Run();
 
@@ -44,6 +63,16 @@ static async Task<IResult> GetTodo(int id, TodoDb db)
             ? TypedResults.Ok(new TodoItemDTO(todo))
             : TypedResults.NotFound();
 }
+
+static async Task<IResult> GetTodoByName(string part, TodoDb db)
+{
+    return TypedResults.Ok( 
+        await db.Todos.Where(item => item.Name.Contains(part)).
+                        Select(item => new TodoItemDTO(item)).
+                        ToListAsync());
+        
+}
+
 
 static async Task<IResult> CreateTodo(TodoItemDTO todoItemDTO, TodoDb db)
 {
