@@ -1,21 +1,21 @@
-const forecastDataUri = '/weatherforecast';
+const todoDataUri = '/todoitems';
 let entries = [];
 
 function getItems() {
-  fetch(forecastDataUri)
+  fetch(todoDataUri)
     .then(response => response.json())
     .then(data => _displayItems(data))
     .catch(error => console.error('Unable to get items.', error));
 }
 
 function _displayCount(itemCount) {
-  const name = (itemCount === 1) ? 'forecast' : 'forecasts';
+  const name = (itemCount === 1) ? 'item' : 'items';
 
   document.getElementById('counter').innerText = `${itemCount} ${name}`;
 }
 
 function _displayItems(data) {
-  const list = document.getElementById('forecasts');
+  const list = document.getElementById('todos');
   list.innerHTML = '';
 
   _displayCount(data.length);
@@ -23,7 +23,7 @@ function _displayItems(data) {
 
   data.forEach(item => {
     let listItem = document.createElement("li");
-    listItem.innerText = `${item.date} ${item.temperatureC} ${item.summary}`;
+    listItem.innerText = `${item.id} / ${item.name} / ${item.isComplete}`;
     list.appendChild(listItem);
   });
 }
